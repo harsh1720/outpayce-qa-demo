@@ -1,0 +1,201 @@
+name: Outpayce Orion — QA Automation Pipeline
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "release/**"]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run full regression every night at 02:00 UTC (SAFe cadence)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "local"
+        type: choice
+        options: [local, dev, staging]
+      test_tags:
+        description: "Robot Framework tags to run (e.g. smoke OR regression)"
+        required: false
+        default: "regression"
+
+# ─────────────────────────────────────────────────────────────
+# Environment Variables
+# ─────────────────────────────────────────────────────────────
+env:
+  PYTHON_VERSION: "3.11"
+  ROBOT_OUTPUT_DIR: reports
+
+jobs:
+
+  # ── Job 1: Unit & API Tests (Fast) ────────────────────────
+  smoke-tests:
+    name: 🚀 Smoke Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start mock server
+        run: |
+          python resources/mock_server/card_mock_server.py &
+          sleep 3
+          curl -f http://localhost:8080/health || exit 1
+          echo "✅ Mock server is healthy"
+
+      - name: Run Smoke Tests
+        run: |
+          robot \
+            --outputdir ${{ env.ROBOT_OUTPUT_DIR }}/smoke \
+            --include smoke \
+            --variable ENV:local \
+            --variable BASE_URL:http://localhost:8080 \
+            --variable ACCESS_TOKEN:${{ secrets.QA_ACCESS_TOKEN || 'test-bearer-token-local' }} \
+            --log smoke_log.html \
+            --report smoke_report.html \
+            tests/
+
+        continue-on-error: false
+
+      - name: Upload Smoke Test Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-report
+          path: ${{ env.ROBOT_OUTPUT_DIR }}/smoke/
+
+  # ── Job 2: Full Regression Suite ──────────────────────────
+  regression-tests:
+    name: 🧪 Full Regression Suite
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start mock server
+        run: |
+          python resources/mock_server/card_mock_server.py &
+          sleep 3
+          curl -f http://localhost:8080/health
+
+      - name: Run Regression Suite — API Tests
+        run: |
+          robot \
+            --outputdir ${{ env.ROBOT_OUTPUT_DIR }}/regression/api \
+            --include regression \
+            --variable ENV:local \
+            --variable BASE_URL:http://localhost:8080 \
+            --variable ACCESS_TOKEN:${{ secrets.QA_ACCESS_TOKEN || 'test-bearer-token-local' }} \
+            --log api_log.html \
+            --report api_report.html \
+            tests/api/
+        continue-on-error: true
+
+      - name: Run Regression Suite — E2E Tests
+        run: |
+          robot \
+            --outputdir ${{ env.ROBOT_OUTPUT_DIR }}/regression/e2e \
+            --include e2e \
+            --variable ENV:local \
+            --variable BASE_URL:http://localhost:8080 \
+            --variable ACCESS_TOKEN:${{ secrets.QA_ACCESS_TOKEN || 'test-bearer-token-local' }} \
+            --log e2e_log.html \
+            --report e2e_report.html \
+            tests/e2e/
+        continue-on-error: true
+
+      - name: Merge Robot Reports
+        run: |
+          rebot \
+            --outputdir ${{ env.ROBOT_OUTPUT_DIR }}/merged \
+            --name "Outpayce Orion Full Regression" \
+            --log merged_log.html \
+            --report merged_report.html \
+            ${{ env.ROBOT_OUTPUT_DIR }}/regression/api/output.xml \
+            ${{ env.ROBOT_OUTPUT_DIR }}/regression/e2e/output.xml
+        if: always()
+
+      - name: Upload Regression Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-report-${{ github.run_number }}
+          path: ${{ env.ROBOT_OUTPUT_DIR }}/
+
+      - name: Publish Test Summary
+        if: always()
+        run: |
+          echo "## 🧪 QA Test Results — Orion Train" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Suite | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| API Tests | See artifacts |" >> $GITHUB_STEP_SUMMARY
+          echo "| E2E Tests | See artifacts |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Run:** #${{ github.run_number }} | **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+
+  # ── Job 3: Security & PCI Compliance Tests ────────────────
+  security-tests:
+    name: 🔒 PCI-DSS Security Tests
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start mock server
+        run: |
+          python resources/mock_server/card_mock_server.py &
+          sleep 3
+
+      - name: Run PCI-DSS Security Tests
+        run: |
+          robot \
+            --outputdir ${{ env.ROBOT_OUTPUT_DIR }}/security \
+            --include pci_dss OR security \
+            --variable ENV:local \
+            --variable BASE_URL:http://localhost:8080 \
+            --variable ACCESS_TOKEN:test-bearer-token-local \
+            --log security_log.html \
+            --report security_report.html \
+            tests/
+
+      - name: Upload Security Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-test-report
+          path: ${{ env.ROBOT_OUTPUT_DIR }}/security/

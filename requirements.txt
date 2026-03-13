@@ -1,0 +1,27 @@
+# Outpayce Orion QA Automation Suite
+# Python Dependencies
+
+# ── Core Test Framework ──────────────────────────────────────
+robotframework==6.1.1
+robotframework-requests==0.9.6
+robotframework-seleniumlibrary==6.3.0
+
+# ── Mock Server ──────────────────────────────────────────────
+flask==3.0.3
+flask-cors==4.0.1
+
+# ── HTTP & API ───────────────────────────────────────────────
+requests==2.31.0
+urllib3==2.1.0
+
+# ── Utilities ────────────────────────────────────────────────
+python-dotenv==1.0.0
+pyyaml==6.0.1
+jsonschema==4.21.1
+
+# ── Reporting ────────────────────────────────────────────────
+robotframework-metrics==4.0.3
+
+# ── Code Quality ─────────────────────────────────────────────
+black==24.1.1
+flake8==7.0.0

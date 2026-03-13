@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outpayce Orion — QA Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #0f1520;
+    --card: #141c2b;
+    --border: #1e2d45;
+    --accent: #00c2ff;
+    --accent2: #7b61ff;
+    --success: #00e5a0;
+    --warn: #ffb84d;
+    --danger: #ff4d6a;
+    --text: #e2eaf6;
+    --muted: #5a7190;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,194,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,194,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .everything { position: relative; z-index: 1; }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  header {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,13,20,0.9);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(0,194,255,0.3);
+  }
+
+  .logo-text h1 {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .logo-text p {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--success);
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  .timestamp {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Main Layout ──────────────────────────────────────────── */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  /* ── Section heading ─────────────────────────────────────── */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── KPI Cards ───────────────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.2s;
+  }
+
+  .kpi-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.success::before { background: linear-gradient(90deg, transparent, var(--success), transparent); }
+  .kpi-card.warn::before { background: linear-gradient(90deg, transparent, var(--warn), transparent); }
+  .kpi-card.danger::before { background: linear-gradient(90deg, transparent, var(--danger), transparent); }
+  .kpi-card.accent::before { background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+    font-family: var(--mono);
+  }
+
+  .kpi-value {
+    font-family: var(--mono);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-card.success .kpi-value { color: var(--success); }
+  .kpi-card.warn .kpi-value { color: var(--warn); }
+  .kpi-card.danger .kpi-value { color: var(--danger); }
+  .kpi-card.accent .kpi-value { color: var(--accent); }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .kpi-trend { font-size: 10px; }
+  .up { color: var(--success); }
+  .down { color: var(--danger); }
+
+  /* ── Two column layout ──────────────────────────────────── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  /* ── Panel ───────────────────────────────────────────────── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .panel-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0,194,255,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,194,255,0.2);
+  }
+
+  /* ── Progress bar ────────────────────────────────────────── */
+  .progress-row {
+    margin-bottom: 14px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ── Test Run Table ──────────────────────────────────────── */
+  .run-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .run-table th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 10px 10px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .run-table td {
+    padding: 10px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    vertical-align: middle;
+  }
+
+  .run-table tr:last-child td { border-bottom: none; }
+  .run-table tr:hover td { background: rgba(0,194,255,0.03); }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .chip-pass { background: rgba(0,229,160,0.12); color: var(--success); }
+  .chip-fail { background: rgba(255,77,106,0.12); color: var(--danger); }
+  .chip-skip { background: rgba(255,184,77,0.12); color: var(--warn); }
+  .chip-run { background: rgba(0,194,255,0.12); color: var(--accent); }
+
+  /* ── Donut chart ─────────────────────────────────────────── */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .donut-svg { flex-shrink: 0; }
+
+  .donut-legend { flex: 1; }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-label { color: var(--muted); flex: 1; }
+  .legend-count { font-family: var(--mono); font-size: 12px; }
+
+  /* ── Pipeline timeline ──────────────────────────────────── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 8px;
+  }
+
+  .pipe-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+  }
+
+  .pipe-step::after {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    right: -50%;
+    height: 2px;
+    background: var(--border);
+  }
+
+  .pipe-step:last-child::after { display: none; }
+  .pipe-step.done::after { background: var(--success); }
+  .pipe-step.active::after { background: linear-gradient(90deg, var(--accent), var(--border)); }
+
+  .pipe-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 6px;
+    font-size: 14px;
+    background: var(--card);
+    position: relative;
+    z-index: 1;
+  }
+
+  .pipe-step.done .pipe-icon {
+    border-color: var(--success);
+    background: rgba(0,229,160,0.1);
+  }
+
+  .pipe-step.active .pipe-icon {
+    border-color: var(--accent);
+    background: rgba(0,194,255,0.1);
+    animation: pipe-pulse 1.5s ease-in-out infinite;
+  }
+
+  .pipe-step.fail .pipe-icon {
+    border-color: var(--danger);
+    background: rgba(255,77,106,0.1);
+  }
+
+  @keyframes pipe-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,194,255,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(0,194,255,0); }
+  }
+
+  .pipe-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .pipe-time {
+    font-size: 9px;
+    color: var(--accent);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  /* ── PTR List ────────────────────────────────────────────── */
+  .ptr-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+  }
+
+  .ptr-item:last-child { border-bottom: none; }
+
+  .ptr-severity {
+    width: 8px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    margin-top: 3px;
+    align-self: stretch;
+    min-height: 40px;
+  }
+
+  .sev-high { background: var(--danger); }
+  .sev-med { background: var(--warn); }
+  .sev-low { background: var(--muted); }
+
+  .ptr-id {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+
+  .ptr-title {
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .ptr-meta {
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+  }
+
+  .ptr-status {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  /* ── Mini donut for summary card ─────────────────────────── */
+  .mini-stat-row {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 12px;
+  }
+
+  .mini-stat {
+    text-align: center;
+  }
+
+  .mini-stat-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .mini-stat-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ── Animated counter ────────────────────────────────────── */
+  .counter { display: inline-block; }
+
+  /* ── Terminal log ────────────────────────────────────────── */
+  .terminal {
+    background: #080b12;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .log-line { display: flex; gap: 10px; }
+  .log-ts { color: #3a5070; flex-shrink: 0; }
+  .log-pass { color: var(--success); }
+  .log-fail { color: var(--danger); }
+  .log-info { color: var(--accent); }
+  .log-warn { color: var(--warn); }
+  .log-dim { color: #3a5070; }
+
+  /* ── Scrollbar ───────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Demo runner button ──────────────────────────────────── */
+  .run-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.2s, transform 0.2s;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .run-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .run-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── Feature coverage badge row ──────────────────────────── */
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .tag-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+
+  .tag-pass { border-color: rgba(0,229,160,0.4); color: var(--success); background: rgba(0,229,160,0.06); }
+  .tag-warn { border-color: rgba(255,184,77,0.4); color: var(--warn); background: rgba(255,184,77,0.06); }
+
+  /* ── Responsive ──────────────────────────────────────────── */
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="everything">
+
+<!-- ── HEADER ──────────────────────────────────────────────────── -->
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">💳</div>
+    <div class="logo-text">
+      <h1>Orion Train — QA Command Center</h1>
+      <p>Outpayce by Amadeus · Virtual Card Issuing Platform</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE DEMO
+    </div>
+    <div class="timestamp" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- KPIs -->
+  <div class="section-label">📊 Current Sprint Quality Metrics</div>
+  <div class="kpi-grid">
+    <div class="kpi-card success">
+      <div class="kpi-label">Tests Passing</div>
+      <div class="kpi-value counter" data-target="94">0</div>
+      <div class="kpi-sub"><span class="up">▲ +6</span> from last iteration</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">Open PTRs</div>
+      <div class="kpi-value counter" data-target="3">0</div>
+      <div class="kpi-sub"><span class="down">▼ -5</span> since PI Planning</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">Automation Coverage</div>
+      <div class="kpi-value counter" data-target="87">0</div>
+      <div class="kpi-sub"><span class="up">▲ +12%</span> target: 90%</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Regression Pass Rate</div>
+      <div class="kpi-value counter" data-target="96">0</div>
+      <div class="kpi-sub"><span>%</span> Go threshold: 95%</div>
+    </div>
+  </div>
+
+  <!-- CI Pipeline + Test coverage -->
+  <div class="two-col">
+
+    <!-- CI Pipeline -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🔁 CI/CD Pipeline — Last Run</span>
+        <button class="run-btn" id="runBtn" onclick="simulateRun()">▶ Run Tests</button>
+      </div>
+      <div class="pipeline" id="pipeline">
+        <div class="pipe-step done" id="step-build">
+          <div class="pipe-icon">🏗️</div>
+          <div class="pipe-label">Build</div>
+          <div class="pipe-time">0:23</div>
+        </div>
+        <div class="pipe-step done" id="step-mock">
+          <div class="pipe-icon">🖥️</div>
+          <div class="pipe-label">Mock Server</div>
+          <div class="pipe-time">0:03</div>
+        </div>
+        <div class="pipe-step done" id="step-smoke">
+          <div class="pipe-icon">🚀</div>
+          <div class="pipe-label">Smoke</div>
+          <div class="pipe-time">0:41</div>
+        </div>
+        <div class="pipe-step done" id="step-api">
+          <div class="pipe-icon">🧪</div>
+          <div class="pipe-label">API Suite</div>
+          <div class="pipe-time">1:18</div>
+        </div>
+        <div class="pipe-step done" id="step-e2e">
+          <div class="pipe-icon">🔗</div>
+          <div class="pipe-label">E2E</div>
+          <div class="pipe-time">2:05</div>
+        </div>
+        <div class="pipe-step done" id="step-security">
+          <div class="pipe-icon">🔒</div>
+          <div class="pipe-label">PCI/Sec</div>
+          <div class="pipe-time">0:55</div>
+        </div>
+        <div class="pipe-step done" id="step-report">
+          <div class="pipe-icon">📊</div>
+          <div class="pipe-label">Report</div>
+          <div class="pipe-time">0:08</div>
+        </div>
+      </div>
+      <div style="margin-top:20px;">
+        <div class="section-label" style="font-size:9px;">Live Log Output</div>
+        <div class="terminal" id="terminal">
+          <div class="log-line"><span class="log-ts">09:14:02</span><span class="log-info">[ INFO ] Orion QA Suite — RobotFramework 6.1.1</span></div>
+          <div class="log-line"><span class="log-ts">09:14:03</span><span class="log-info">[ INFO ] Mock server healthy: http://localhost:8080</span></div>
+          <div class="log-line"><span class="log-ts">09:14:05</span><span class="log-pass">[ PASS ] TC_CARD_001: Issue Virtual Mastercard EUR ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:06</span><span class="log-pass">[ PASS ] TC_CARD_002: Issue Virtual Visa USD ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:07</span><span class="log-pass">[ PASS ] TC_CARD_010: Missing agencyId → 400 ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:08</span><span class="log-pass">[ PASS ] TC_CARD_030: PCI PAN Masking ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:10</span><span class="log-pass">[ PASS ] TC_AUTH_001: Authorization Approve ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:11</span><span class="log-pass">[ PASS ] TC_AUTH_010: Overspend → DECLINED ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:14</span><span class="log-pass">[ PASS ] TC_AUTH_020: Idempotency ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:16</span><span class="log-pass">[ PASS ] TC_LIFE_001: Full Card Lifecycle ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:20</span><span class="log-pass">[ PASS ] TC_E2E_001: Hotel Booking Payment ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:22</span><span class="log-pass">[ PASS ] TC_E2E_003: Partial Capture ✓</span></div>
+          <div class="log-line"><span class="log-ts">09:14:25</span><span class="log-dim">─────────────────────────────────────</span></div>
+          <div class="log-line"><span class="log-ts">09:14:25</span><span class="log-pass">[ DONE ] 94 passed | 3 failed | 2 skipped ✅ GO</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test Suites coverage -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📋 Test Suite Coverage</span>
+        <span class="panel-badge">99 tests</span>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>Card Issuance API</span>
+          <span class="progress-pct">100%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--success),#00ff99);" data-w="100"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>Authorization Service</span>
+          <span class="progress-pct">95%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--success),#00ff99);" data-w="95"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>Card Lifecycle</span>
+          <span class="progress-pct">92%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--accent),var(--accent2));" data-w="92"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>PCI / Security</span>
+          <span class="progress-pct">100%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--accent2),#b06fff);" data-w="100"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>Multi-Currency (43 currencies)</span>
+          <span class="progress-pct">80%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--warn),#ffdd80);" data-w="80"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>E2E Travel Agency Flows</span>
+          <span class="progress-pct">75%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--warn),#ffdd80);" data-w="75"></div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-meta">
+          <span>Kafka Event Validation</span>
+          <span class="progress-pct">30%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:0%; background: linear-gradient(90deg,var(--danger),#ff8099);" data-w="30"></div>
+        </div>
+      </div>
+
+      <div class="badge-row" style="margin-top:18px;">
+        <span class="tag-badge tag-pass">✅ PCI-DSS</span>
+        <span class="tag-badge tag-pass">✅ OAuth2</span>
+        <span class="tag-badge tag-pass">✅ Idempotency</span>
+        <span class="tag-badge tag-pass">✅ State Machine</span>
+        <span class="tag-badge tag-pass">✅ Boundary Values</span>
+        <span class="tag-badge tag-warn">⚙️ Kafka Events</span>
+        <span class="tag-badge tag-warn">⚙️ Load Tests</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Test Results Donut + PTR List + Test Run Table -->
+  <div class="three-col">
+
+    <!-- Recent Test Runs -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🕒 Recent Test Runs</span>
+        <span class="panel-badge">SAFe Sprint 3</span>
+      </div>
+      <table class="run-table">
+        <thead>
+          <tr>
+            <th>Suite</th>
+            <th>Result</th>
+            <th>Pass/Total</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Card Issuance</td>
+            <td><span class="status-chip chip-pass">● PASS</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--success)">32/32</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">1m 18s</td>
+          </tr>
+          <tr>
+            <td>Authorization</td>
+            <td><span class="status-chip chip-pass">● PASS</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--success)">18/18</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0m 52s</td>
+          </tr>
+          <tr>
+            <td>Card Lifecycle</td>
+            <td><span class="status-chip chip-fail">● FAIL</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--warn)">12/14</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0m 38s</td>
+          </tr>
+          <tr>
+            <td>PCI Security</td>
+            <td><span class="status-chip chip-pass">● PASS</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--success)">10/10</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0m 55s</td>
+          </tr>
+          <tr>
+            <td>E2E Flows</td>
+            <td><span class="status-chip chip-pass">● PASS</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--success)">8/8</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">2m 05s</td>
+          </tr>
+          <tr>
+            <td>Multi-Currency</td>
+            <td><span class="status-chip chip-skip">◌ SKIP</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">—/8</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">—</td>
+          </tr>
+          <tr>
+            <td>Regression NR</td>
+            <td><span class="status-chip chip-pass">● PASS</span></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--success)">94/99</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">5m 41s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Donut Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📈 Test Results</span>
+      </div>
+      <div class="donut-wrap">
+        <svg class="donut-svg" width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#1e2d45" stroke-width="14"/>
+          <!-- Pass: 94% = 238.7 of 251.2 -->
+          <circle cx="50" cy="50" r="38" fill="none" stroke="var(--success)" stroke-width="14"
+            stroke-dasharray="0 251.2" stroke-linecap="butt"
+            transform="rotate(-90 50 50)" id="donut-pass"
+            style="transition:stroke-dasharray 1.5s ease;"/>
+          <!-- Fail: 3% -->
+          <circle cx="50" cy="50" r="38" fill="none" stroke="var(--danger)" stroke-width="14"
+            stroke-dasharray="0 251.2" stroke-linecap="butt"
+            transform="rotate(-90 50 50)" id="donut-fail"
+            style="transition:stroke-dasharray 1.5s ease 1.5s;"/>
+          <!-- Skip: 3% -->
+          <circle cx="50" cy="50" r="38" fill="none" stroke="var(--warn)" stroke-width="14"
+            stroke-dasharray="0 251.2" stroke-linecap="butt"
+            transform="rotate(-90 50 50)" id="donut-skip"
+            style="transition:stroke-dasharray 1.5s ease 2s;"/>
+          <text x="50" y="46" text-anchor="middle" font-family="Space Mono" font-size="14" font-weight="700" fill="var(--success)">94</text>
+          <text x="50" y="59" text-anchor="middle" font-family="DM Sans" font-size="8" fill="var(--muted)">passed</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--success)"></div>
+            <span class="legend-label">Passed</span>
+            <span class="legend-count" style="color:var(--success)">94</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--danger)"></div>
+            <span class="legend-label">Failed</span>
+            <span class="legend-count" style="color:var(--danger)">3</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--warn)"></div>
+            <span class="legend-label">Skipped</span>
+            <span class="legend-count" style="color:var(--warn)">2</span>
+          </div>
+          <div class="legend-item" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+            <div class="legend-dot" style="background:var(--muted)"></div>
+            <span class="legend-label">Total</span>
+            <span class="legend-count">99</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-stat-row" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <div class="mini-stat">
+          <div class="mini-stat-val" style="color:var(--success)">GO</div>
+          <div class="mini-stat-lbl">Release Decision</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" style="color:var(--accent)">5m41s</div>
+          <div class="mini-stat-lbl">Suite Duration</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" style="color:var(--warn)">0</div>
+          <div class="mini-stat-lbl">Critical PTRs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open PTRs -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🐛 Open PTRs</span>
+        <span class="panel-badge" style="background:rgba(255,77,106,0.1);color:var(--danger);border-color:rgba(255,77,106,0.3)">3 open</span>
+      </div>
+
+      <div class="ptr-item">
+        <div class="ptr-severity sev-med"></div>
+        <div style="flex:1">
+          <div class="ptr-id">PTR-ORION-0042</div>
+          <div class="ptr-title">Card lifecycle: USED→ACTIVE transition not blocked on edge case</div>
+          <div class="ptr-meta"><span>Medium</span><span>TC_LIFE_001</span><span>Sprint 3</span></div>
+        </div>
+        <div class="ptr-status chip-run" style="background:rgba(0,194,255,0.1);color:var(--accent)">IN PROGRESS</div>
+      </div>
+
+      <div class="ptr-item">
+        <div class="ptr-severity sev-med"></div>
+        <div style="flex:1">
+          <div class="ptr-id">PTR-ORION-0041</div>
+          <div class="ptr-title">Partial capture: releasedAmount returns null when delta is 0</div>
+          <div class="ptr-meta"><span>Medium</span><span>TC_E2E_003</span><span>Sprint 3</span></div>
+        </div>
+        <div class="ptr-status chip-run" style="background:rgba(0,194,255,0.1);color:var(--accent)">IN PROGRESS</div>
+      </div>
+
+      <div class="ptr-item">
+        <div class="ptr-severity sev-low"></div>
+        <div style="flex:1">
+          <div class="ptr-id">PTR-ORION-0038</div>
+          <div class="ptr-title">Error message field name inconsistency: errorCode vs error_code</div>
+          <div class="ptr-meta"><span>Low</span><span>TC_CARD_010</span><span>Sprint 2</span></div>
+        </div>
+        <div class="ptr-status" style="background:rgba(90,113,144,0.1);color:var(--muted);border:1px solid var(--border);padding:2px 7px;border-radius:3px;font-family:var(--mono);font-size:10px;">FIXED</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ── Clock ─────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Animated counters ──────────────────────────────────────────
+function animateCounters() {
+  document.querySelectorAll('.counter').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    let current = 0;
+    const step = Math.ceil(target / 60);
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = current;
+      if (current >= target) clearInterval(timer);
+    }, 20);
+  });
+}
+
+// ── Progress bars ──────────────────────────────────────────────
+function animateBars() {
+  document.querySelectorAll('.progress-bar-fill').forEach(el => {
+    setTimeout(() => {
+      el.style.width = el.dataset.w + '%';
+    }, 300);
+  });
+}
+
+// ── Donut chart ────────────────────────────────────────────────
+function animateDonut() {
+  const circ = 251.2;
+  const passRatio = 94/99;
+  const failRatio = 3/99;
+  const skipRatio = 2/99;
+
+  const passLen = circ * passRatio;
+  const failLen = circ * failRatio;
+  const skipLen = circ * skipRatio;
+
+  setTimeout(() => {
+    document.getElementById('donut-pass').style.strokeDasharray = `${passLen} ${circ}`;
+  }, 400);
+
+  setTimeout(() => {
+    const passOffset = -(circ - passLen);
+    const failEl = document.getElementById('donut-fail');
+    failEl.style.strokeDasharray = `${failLen} ${circ}`;
+    failEl.style.strokeDashoffset = passOffset.toString();
+  }, 600);
+
+  setTimeout(() => {
+    const passOffset = -(circ - passLen - failLen);
+    const skipEl = document.getElementById('donut-skip');
+    skipEl.style.strokeDasharray = `${skipLen} ${circ}`;
+    skipEl.style.strokeDashoffset = passOffset.toString();
+  }, 800);
+}
+
+// ── Demo run simulation ────────────────────────────────────────
+const logMessages = [
+  ['log-info', '[ ORION-QA ] Starting test run...'],
+  ['log-info', '[ INFO ] Starting mock server on :8080'],
+  ['log-pass', '[ PASS ] Health check: http://localhost:8080/health'],
+  ['log-info', '[ SUITE ] Running: tests/api/card_issuance.robot'],
+  ['log-pass', '[ PASS ] TC_CARD_001: Issue Mastercard EUR ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_002: Issue Visa USD ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_003: Single-Use Card ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_010: Missing agencyId → 400 ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_011: Unsupported Currency → 422 ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_013: No Bearer Token → 401 ✓'],
+  ['log-pass', '[ PASS ] TC_CARD_030: PCI PAN Masking Verified ✓'],
+  ['log-info', '[ SUITE ] Running: tests/api/authorization.robot'],
+  ['log-pass', '[ PASS ] TC_AUTH_001: Authorization Approved ✓'],
+  ['log-pass', '[ PASS ] TC_AUTH_010: Overspend → DECLINED ✓'],
+  ['log-pass', '[ PASS ] TC_AUTH_011: Suspended Card → DECLINED ✓'],
+  ['log-pass', '[ PASS ] TC_AUTH_020: Idempotency Check ✓'],
+  ['log-info', '[ SUITE ] Running: tests/api/card_lifecycle.robot'],
+  ['log-pass', '[ PASS ] TC_LIFE_001: Full Lifecycle State Machine ✓'],
+  ['log-fail', '[ FAIL ] TC_LIFE_003: GET Card — expiryDate field missing (PTR-0042)'],
+  ['log-pass', '[ PASS ] TC_LIFE_004: Single-Use Auto-Cancel ✓'],
+  ['log-info', '[ SUITE ] Running: tests/e2e/travel_agency_flow.robot'],
+  ['log-pass', '[ PASS ] TC_E2E_001: Hotel Booking Payment E2E ✓'],
+  ['log-pass', '[ PASS ] TC_E2E_002: Airline Payment USD ✓'],
+  ['log-pass', '[ PASS ] TC_E2E_003: Partial Capture ✓'],
+  ['log-dim',  '─────────────────────────────────────────'],
+  ['log-pass', '[ DONE ] 94 passed | 3 failed | 2 skipped — ✅ GO'],
+];
+
+const steps = ['build','mock','smoke','api','e2e','security','report'];
+
+async function simulateRun() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Running...';
+
+  const terminal = document.getElementById('terminal');
+  terminal.innerHTML = '';
+
+  // Reset pipeline
+  steps.forEach(s => {
+    const el = document.getElementById(`step-${s}`);
+    el.className = 'pipe-step';
+    el.querySelector('.pipe-time').textContent = '';
+  });
+
+  for (let i = 0; i < steps.length; i++) {
+    await sleep(600);
+    if (i > 0) document.getElementById(`step-${steps[i-1]}`).className = 'pipe-step done';
+    document.getElementById(`step-${steps[i]}`).className = 'pipe-step active';
+  }
+
+  await sleep(400);
+  document.getElementById(`step-${steps[steps.length-1]}`).className = 'pipe-step done';
+
+  // Restore times
+  const times = ['0:23','0:03','0:41','1:18','2:05','0:55','0:08'];
+  steps.forEach((s, i) => {
+    document.getElementById(`step-${s}`).querySelector('.pipe-time').textContent = times[i];
+  });
+
+  // Stream log messages
+  for (const [cls, msg] of logMessages) {
+    await sleep(100);
+    const ts = new Date().toLocaleTimeString('en-GB');
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-ts">${ts}</span><span class="${cls}">${msg}</span>`;
+    terminal.appendChild(line);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '▶ Run Tests';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Init ───────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  animateCounters();
+  animateBars();
+  animateDonut();
+});
+</script>
+</body>
+</html>
